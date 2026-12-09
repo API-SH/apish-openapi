@@ -315,7 +315,7 @@
       "get": {
         "operationId": "googleAds",
         "summary": "Google search ads",
-        "description": "Only the paid results (ads) on a Google results page, top and bottom blocks: title, landing page link, displayed link, domain, advertiser, description, sitelinks (with their landing pages when the ad carries them), position, block (top or bottom) and position within the block. An empty `ads` list means Google showed no ads for that query and place. Ads depend on country and location. Pass `next_page` back as `page` for the ads of later result pages. Every response includes `credits_used`: the credits this call cost.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-ads",
+        "description": "Only the paid results (ads) on a Google results page, top and bottom blocks: title, landing page link, displayed link, domain, advertiser, description, sitelinks (with their landing pages when the ad carries them), position, block (top or bottom) and position within the block; plus `shopping_ads`, the product ads (position, title, price, old_price, merchant, domain, rating, reviews, badge, offer_id, Google's link and tracking link). Each call loads the page as a new visitor in the searched country; a page with few ads is checked once more from another visitor and the fuller page is returned. An empty `ads` list means Google showed no ads for that query and place. Ads depend on country and location and change from search to search. Pass `next_page` back as `page` for the ads of later result pages. A search Google is slow to answer right now gets a 503 with a retry hint (not charged). Every response includes `credits_used`: the credits this call cost.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-ads",
         "tags": [
           "Google"
         ],
@@ -538,7 +538,7 @@
       "get": {
         "operationId": "googleAiMode",
         "summary": "Google AI mode answer",
-        "description": "Every response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/google-ai-mode",
+        "description": "Google's AI mode answer for a query: `answer` (plain text), `blocks` (headings, paragraphs, list items and table cells in order, each with `source_indexes`: the positions in `all_sources` of the sources that block cites), `sources` (the cited sources with a real address: `label`, `url`, `title`, `site`, `site_url`, `snippet`, `google_link`, `index`), `all_sources` (every cited source, `url` included when it could be looked up) and `highlights` (the passages Google highlighted in the answer; `answer` carries no highlight markers). Some answers load their sources only when a reader clicks a citation: those come back with empty `sources`. A call that cannot be answered ends within about a minute with an error (not charged) and can be retried. Every response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/google-ai-mode",
         "tags": [
           "Google"
         ],
@@ -855,7 +855,7 @@
       "get": {
         "operationId": "googleAiOverview",
         "summary": "Google AI Overview",
-        "description": "The AI Overview box of a normal Google results page, expanded, with its cited sources, text blocks and images. Accepts the same options as /google/v1/search (country, location, language, device, time, ...). Google does not show an overview for every query: then `available` is false and `ai_overview` is null. Costs the same as one search call.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-ai-overview",
+        "description": "The AI Overview box of a normal Google results page, expanded, with its cited sources, text blocks and images. `ai_overview.sources`: every cited source with `title`, `url` (the page's address), `site`, `site_url`, `snippet`, `google_link` (Google's redirect link to it) and `index`; `ai_overview.blocks`: the overview's headings, paragraphs and list items in order, each with `source_indexes` (the positions in `sources` of the sources it cites); `ai_overview.highlights`: the passages Google highlighted (the text carries no highlight markers). Some overviews load their sources only when a reader clicks a citation: those come back with empty `sources`. Accepts the same options as /google/v1/search (country, location, language, device, time, ...). Google does not show an overview for every query: then `available` is false and `ai_overview` is null. Costs the same as one search call.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-ai-overview",
         "tags": [
           "Google"
         ],
@@ -1033,6 +1033,16 @@
             "description": "desktop (default) or mobile results.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "fast",
+            "in": "query",
+            "required": false,
+            "description": "Faster answers (a few seconds less): the sources' addresses are not looked up, so each source's `url` is Google's redirect link, which opens the page when visited. Same price. Default false.",
+            "schema": {
+              "type": "boolean",
+              "default": "false"
             }
           },
           {
@@ -3110,7 +3120,7 @@
       "get": {
         "operationId": "googleJobs",
         "summary": "Google Jobs",
-        "description": "Google Jobs listings: title, company, location, source, posted, salary, schedule, perks, highlights (qualifications, benefits, responsibilities), the full description and every Apply option (the first one resolved to its real URL), plus `detected_extensions` (posted_at, schedule_type, salary, work_from_home, health_insurance, dental_coverage, paid_time_off, no_degree) and `job_highlights` (title + items). 10 listings per page, up to page 5: pass `next_page` back as `page`; `next_page` is null on the last page (deeper pages take longer, and cost more: page 1 is the route price, page N above 1 adds 7 credits per page, e.g. page 2 = 16 credits). Without a place in `q`, the query is sent as \"<q> jobs in <location>\" (the first two parts of `location`, else the country; default the United States), because Google Jobs answers searches without a place with no matches; `search_parameters.place` shows the place used. Every response includes `credits_used`: the credits this call cost.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-jobs",
+        "description": "Google Jobs listings: title, company, location, source, posted, salary, schedule, perks, highlights (qualifications, benefits, responsibilities), the full description and every Apply option with its real address (`url`: the employer's or job board's page, as the listing gives it; `google_link` is Google's redirect to it), plus `detected_extensions` (posted_at, schedule_type, salary, work_from_home, health_insurance, dental_coverage, paid_time_off, no_degree) and `job_highlights` (title + items). 10 listings per page, up to page 5: pass `next_page` back as `page`; `next_page` is null on the last page (deeper pages take longer, and cost more: page 1 is the route price, page N above 1 adds 7 credits per page, e.g. page 2 = 16 credits). Without a place in `q`, the query is sent as \"<q> jobs in <location>\" (the first two parts of `location`, else the country; default the United States), because Google Jobs answers searches without a place with no matches; `search_parameters.place` shows the place used. A `location` in another country (its last part names the country, e.g. `London, United Kingdom`) searches that country when `country` is not given; when Google lists no jobs for an English search there, the country's language is tried once more. A search Google is slow to answer right now gets a 503 with a retry hint within about 50 seconds (not charged). Every response includes `credits_used`: the credits this call cost.\n\nPrice: 2 credits per successful call. Docs: https://api.sh/docs/google-jobs",
         "tags": [
           "Google"
         ],
@@ -3187,7 +3197,7 @@
             "name": "resolve",
             "in": "query",
             "required": false,
-            "description": "0: skip resolving the first apply link.",
+            "description": "0: skip looking up the first apply link when the listing gives no address for it.",
             "schema": {
               "type": "string"
             }
@@ -3196,7 +3206,7 @@
             "name": "country",
             "in": "query",
             "required": false,
-            "description": "Results country (gl), e.g. us, gb, de.",
+            "description": "Results country (gl), e.g. us, gb, de. Default: the country `location` names, else us.",
             "schema": {
               "type": "string"
             }
@@ -3214,7 +3224,7 @@
             "name": "location",
             "in": "query",
             "required": false,
-            "description": "City/region to search from, e.g. Austin,Texas,United States.",
+            "description": "City/region to search from, e.g. Austin,Texas,United States or London, United Kingdom.",
             "schema": {
               "type": "string"
             }
@@ -3525,7 +3535,7 @@
             "name": "location",
             "in": "query",
             "required": false,
-            "description": "Search as if from this place, e.g. `Austin,Texas,United States` (Google uule). Default: the country.",
+            "description": "Search as if from this place, e.g. `Austin,Texas,United States` (Google canonical location name). Google then lists that place's businesses in `local_results` and leans the web results toward it (some web results can still come from elsewhere in the country). Default: the country.",
             "schema": {
               "type": "string"
             }
@@ -5241,7 +5251,7 @@
       "get": {
         "operationId": "googleSearch",
         "summary": "Google web search",
-        "description": "Google results with every Google option: country / location / language, time and date range, result type (web, news, images, videos, shopping, books, forums), site and file-type filters, SafeSearch, desktop or mobile, and up to 100 results per call (`limit`). All options are free except `limit`, which loads one results page per 10 results. Pass `next_page` from the previous response; `next_page` is null on the last page. Each web result has `url` (the exact address) and `google_link`. Google now holds some result links on a verification page for about a minute after a search, so `url` can be null: then `site_url` gives the site and `url_guess` the address rebuilt from the green breadcrumb (null when Google shortened it). `discussions_and_forums` lists the forum and discussion threads among the results (Reddit, Quora and other forums) with their community, comment or answer count, age and top answer; `type=forums` searches Google's Forums tab. Every result also has `domain` and `displayed_url` (the green breadcrumb, or the site line of a video or forum card). Pass `fast=true` for answers in about 4 s instead of about 25 s: links are not resolved, `url` is Google's redirect link (it opens the page when visited) and `links_resolved` is false. When Google removed every result of a search under data protection law in Europe, the answer is an empty `results` list with `notice` saying so.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 3 credits per successful call. Docs: https://api.sh/docs/google-search",
+        "description": "Google results with every Google option: country / location / language, time and date range, result type (web, news, images, videos, shopping, books, forums), site and file-type filters, SafeSearch, desktop or mobile, and up to 100 results per call (`limit`). All options are free except `limit`, which loads one results page per 10 results. Pass `next_page` from the previous response; `next_page` is null on the last page. Each web result has `url` (the exact address) and `google_link`. Google now holds some result links on a verification page for about a minute after a search, so `url` can be null: then `site_url` gives the site and `url_guess` the address rebuilt from the green breadcrumb (null when Google shortened it). `discussions_and_forums` lists the forum and discussion threads among the results (Reddit, Quora and other forums) with their community, comment or answer count, age and top answer; `type=forums` searches Google's Forums tab. Every result also has `domain` and `displayed_url` (the green breadcrumb, or the site line of a video or forum card). Pass `fast=true` for answers in about 4 s instead of about 25 s: links are not resolved, `url` is Google's redirect link (it opens the page when visited) and `links_resolved` is false. When Google removed every result of a search under data protection law in Europe, the answer is an empty `results` list with `notice` saying so. `local_results` are the businesses Google shows for the search (its Businesses pack): name, rating, reviews, type, price level, years in business, address, phone, opening hours, service options, a review snippet and Google's place id, each null when the card does not show it. `people_also_ask` lists the questions Google shows; their answers load only when a question is opened on Google, so `people_also_ask_detail` answers are usually null.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 3 credits per successful call. Docs: https://api.sh/docs/google-search",
         "tags": [
           "Google"
         ],
@@ -5271,7 +5281,7 @@
             "name": "location",
             "in": "query",
             "required": false,
-            "description": "Search as if from this place, e.g. `Austin,Texas,United States` (Google uule). Default: the country.",
+            "description": "Search as if from this place, e.g. `Austin,Texas,United States` (Google canonical location name). Google then lists that place's businesses in `local_results` and leans the web results toward it (some web results can still come from elsewhere in the country). Default: the country.",
             "schema": {
               "type": "string"
             }
