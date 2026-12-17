@@ -28,7 +28,7 @@
     },
     {
       "name": "Dick's Sporting Goods",
-      "description": "1 endpoint (e-commerce)",
+      "description": "2 endpoints (e-commerce)",
       "x-slug": "dicks-sporting-goods",
       "x-domains": [
         "dickssportinggoods.com"
@@ -315,7 +315,7 @@
       "get": {
         "operationId": "dicksSearch",
         "summary": "DICK'S Sporting Goods product search",
-        "description": "Search the dickssportinggoods.com catalog with the site's filters and sorts. Each product has id (style number), SKU, name, brand, link, image, price, list price, minimum advertised price, percent off, rating, review and question counts, badge (top seller, new…), date added and every catalog attribute (category, activity, gender, capacity, season, material…). The response also has every filter with values and counts (`facets`, use the `id` with `filters`), and `redirect` when the site sends a keyword to a category page instead of a result list. Pass `next_page` back as `page`; it is null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/dicks-search",
+        "description": "Search the dickssportinggoods.com catalog with the site's filters and sorts. Each product has id (style number), SKU, name, brand, link, image, price, list price, minimum advertised price, percent off, rating, review and question counts, badge (top seller, new…), date added and every catalog attribute (category, activity, gender, capacity, season, material…). The response also has every filter with values and counts (`facets`, use the `id` with `filters`), and `redirect` when the site sends a keyword to a category page instead of a result list. With a `store` (a number from /dicks/v1/stores) the response has the store's name, address, phone and hours, the results are the ones the site shows for that store's area, and every product has `store_availability`: free pickup at that store and online stock (in_stock, low_stock, nearby_stores, ship_to_store or out_of_stock, over all sizes and colors) and `in_store_quantity`, the units of the listed SKU in the store (null when the site has no count for it there). Add `availability` to keep only products that are in the store, ready for pickup, delivered the same day or shipped. Pass `next_page` back as `page`; it is null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/dicks-search",
         "tags": [
           "Dick's Sporting Goods"
         ],
@@ -374,9 +374,24 @@
             "name": "store",
             "in": "query",
             "required": false,
-            "description": "DICK'S store number: results for that store.",
+            "description": "DICK'S store number, as `store_id` in /dicks/v1/stores (e.g. 1149, Chicago Lincoln Park): results and stock for that store.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "description": "With `store`: only products you can get this way. in_store (on the shelf), pickup (free store pickup), same_day (same-day delivery from the store) or ship.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_store",
+                "pickup",
+                "same_day",
+                "ship"
+              ]
             }
           },
           {
@@ -671,6 +686,223 @@
                   "next_page": 2,
                   "cached": false,
                   "credits_used": 1
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "402": {
+            "$ref": "#/components/responses/E402"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "502": {
+            "$ref": "#/components/responses/E502"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/dicks/v1/stores": {
+      "get": {
+        "operationId": "dicksStores",
+        "summary": "DICK'S stores near a ZIP code",
+        "description": "DICK'S Sporting Goods stores near a US ZIP code, nearest first: store number, name, shopping center, address, city, state, ZIP, phone, coordinates, distance in miles, and opening and curbside pickup hours for each day of the week. Pass a `store_id` as `store` to /dicks/v1/search for results and stock at that store.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/dicks-stores",
+        "tags": [
+          "Dick's Sporting Goods"
+        ],
+        "x-credits": 1,
+        "x-example": {
+          "zip": "60601"
+        },
+        "parameters": [
+          {
+            "name": "zip",
+            "in": "query",
+            "required": true,
+            "description": "US ZIP code.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "60601"
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "required": false,
+            "description": "Search radius in miles (default 50, max 200).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Stores to return, 1 to 100 (default 20).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/raw"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/fresh"
+          },
+          {
+            "$ref": "#/components/parameters/output"
+          },
+          {
+            "$ref": "#/components/parameters/records"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The data as JSON (or CSV / NDJSON with `output`).",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/x-request-id"
+              },
+              "x-credits-used": {
+                "$ref": "#/components/headers/x-credits-used"
+              },
+              "x-credits-remaining": {
+                "$ref": "#/components/headers/x-credits-remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "example": {
+                  "zip": "60601",
+                  "radius": 50,
+                  "center": {
+                    "name": "CHICAGO, IL  60601, US",
+                    "latitude": 41.8859,
+                    "longitude": -87.6248
+                  },
+                  "total": 29,
+                  "count": 20,
+                  "stores": [
+                    {
+                      "store_id": "1149",
+                      "name": "CHICAGO (LINCOLN PARK)",
+                      "chain": "DICKS SPORTING GOODS",
+                      "distance": 2,
+                      "phone": "+1 555 010 0000",
+                      "address": "1538 N CLYBOURN AVENUE",
+                      "shopping_center": "LINCOLN PARK",
+                      "city": "CHICAGO",
+                      "state": "IL",
+                      "postal_code": "60610-1095",
+                      "country": "US",
+                      "latitude": 41.909246,
+                      "longitude": -87.647825,
+                      "hours": [
+                        {
+                          "day": "Sunday",
+                          "open": "09:00",
+                          "close": "20:00",
+                          "closed": false
+                        },
+                        {
+                          "day": "Monday",
+                          "open": "09:00",
+                          "close": "20:00",
+                          "closed": false
+                        },
+                        "… 5 more"
+                      ],
+                      "curbside_hours": [
+                        {
+                          "day": "Sunday",
+                          "open": "08:00",
+                          "close": "21:00",
+                          "closed": false
+                        },
+                        {
+                          "day": "Monday",
+                          "open": "08:00",
+                          "close": "21:00",
+                          "closed": false
+                        },
+                        "… 5 more"
+                      ]
+                    },
+                    {
+                      "store_id": "1515",
+                      "name": "Norridge",
+                      "chain": "DICKS SPORTING GOODS",
+                      "distance": 10.67,
+                      "phone": "+1 555 010 0000",
+                      "address": "4200 HARLEM AVENUE, UNIT 3A",
+                      "shopping_center": "HARLEM IRVING PLAZA",
+                      "city": "NORRIDGE",
+                      "state": "IL",
+                      "postal_code": "60706-1280",
+                      "country": "US",
+                      "latitude": 41.95672822,
+                      "longitude": -87.80924386,
+                      "hours": [
+                        {
+                          "day": "Sunday",
+                          "open": "09:00",
+                          "close": "20:00",
+                          "closed": false
+                        },
+                        {
+                          "day": "Monday",
+                          "open": "09:00",
+                          "close": "21:00",
+                          "closed": false
+                        },
+                        "… 5 more"
+                      ],
+                      "curbside_hours": [
+                        {
+                          "day": "Sunday",
+                          "open": "08:00",
+                          "close": "20:00",
+                          "closed": false
+                        },
+                        {
+                          "day": "Monday",
+                          "open": "08:00",
+                          "close": "21:00",
+                          "closed": false
+                        },
+                        "… 5 more"
+                      ]
+                    },
+                    "… 18 more"
+                  ],
+                  "credits_used": 1,
+                  "cached": false
                 }
               },
               "text/csv": {

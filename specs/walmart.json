@@ -429,7 +429,7 @@
       "get": {
         "operationId": "walmartCategory",
         "summary": "Walmart category listing",
-        "description": "Products of a Walmart browse (category) page, about 40 per page, with the same product fields as /walmart/v1/search, plus breadcrumbs, filters and sort options. Pass `next_page` back as `page`; null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/walmart-category",
+        "description": "Products of a Walmart browse (category) page, about 40 per page, with the same product fields and `other_groups` as /walmart/v1/search, plus breadcrumbs, filters and sort options. Pass `next_page` back as `page`; null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/walmart-category",
         "tags": [
           "Walmart"
         ],
@@ -779,7 +779,7 @@
             "name": "store_id",
             "in": "query",
             "required": false,
-            "description": "A Walmart store id (from /walmart/v1/stores, e.g. 2280): the product as that store sells it, with its price, stock and pickup there, plus `store` and `store_location` (aisle and bay in that store, when the store shows it). An unknown store is a 404.",
+            "description": "A Walmart store id (from /walmart/v1/stores, e.g. 2280): the product as that store sells it, with its price, stock and pickup there, plus `store` and `aisle` (`aisle` such as A28, its `zone` letter and `number`; `bay` is null unless Walmart names one; null when the store shows none). `store_location` is the same as Walmart writes it. An unknown store is a 404.",
             "schema": {
               "type": "string"
             }
@@ -1801,7 +1801,7 @@
       "get": {
         "operationId": "walmartSearch",
         "summary": "Walmart search",
-        "description": "Pass `next_page` from the previous response; `next_page` is null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/walmart-search",
+        "description": "Every product of the results page in Walmart's order, each once. The page's other titled groups (carousels such as \"Only at Walmart\", \"Other options to consider\") are in `other_groups`, each with its `title` and `products`, so they are never mixed into the results. Pass `next_page` from the previous response; `next_page` is null on the last page.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/walmart-search",
         "tags": [
           "Walmart"
         ],
@@ -1899,13 +1899,14 @@
             "name": "fulfillment",
             "in": "query",
             "required": false,
-            "description": "pickup, delivery or shipping.",
+            "description": "pickup, delivery, shipping, or in_store (with `store_id`: only what is on that store's shelves).",
             "schema": {
               "type": "string",
               "enum": [
                 "pickup",
                 "delivery",
-                "shipping"
+                "shipping",
+                "in_store"
               ]
             }
           },
@@ -1922,9 +1923,18 @@
             "name": "store_id",
             "in": "query",
             "required": false,
-            "description": "A Walmart store id (from /walmart/v1/stores, e.g. 2280): results, prices and availability for that store, plus `store` and each product's `store_location` (aisle and bay, when the store shows it).",
+            "description": "A Walmart store id (from /walmart/v1/stores, e.g. 2280): results, prices and availability for that store, plus `store` and each product's `aisle` (`aisle` such as A28, its `zone` letter and `number`; `bay` is null unless Walmart names one) for items on that store's shelves. null: shipped items, or no aisle shown; `store.aisles_complete` is false when an item the store carries came without its aisle (see `aisles`; /walmart/v1/product with the same store_id has it for one item). `store_location` is the same as Walmart writes it.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "aisles",
+            "in": "query",
+            "required": false,
+            "description": "With `store_id`: `true` looks further for the aisles of the items on the store's shelves, which can take several seconds more on broad searches; `store.aisles_complete` says whether every one was found. Without it the search waits a few seconds at most. `fulfillment=in_store` lists only items on the shelves, each with its aisle.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
