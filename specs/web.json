@@ -28,7 +28,7 @@
     },
     {
       "name": "Any website",
-      "description": "25 endpoints (web data)",
+      "description": "26 endpoints (web data)",
       "x-slug": "web",
       "x-domains": []
     }
@@ -1153,6 +1153,138 @@
                   ],
                   "cached": false,
                   "credits_used": 1
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "402": {
+            "$ref": "#/components/responses/E402"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "502": {
+            "$ref": "#/components/responses/E502"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/web/v1/download": {
+      "get": {
+        "operationId": "webDownload",
+        "summary": "Video and image file download",
+        "description": "The file itself: a video, audio track or image from a platform whose own file links refuse a direct download. Works for TikTok, YouTube, Douyin, Weibo, Pixiv, Douban, Yupoo and Truth Social. File links of other sites in our answers open directly and need no download call.\n\nThe simplest way is to open the `download_url` found in the answers of `/tiktok/v1/video/download`, `/youtube/v1/video/formats`, `/weibo/v1/post`, `/pixiv/v1/artwork`, `/truthsocial/v1/post`, `/douban/v1/photos` and `/yupoo/v1/album` (`file_download_url` on `/douyin/v1/video`) with your `x-api-key` header, and save what comes back: `curl -L -H \"x-api-key: YOUR_KEY\" -o video.mp4 \"https://api.api.sh/web/v1/download?file=tt.6718335390845095173\"`. You can also pass a file link of these platforms as `url`.\n\nThe file is sent as it arrives, with its type, size and name in the headers; we keep no copy.\n\n**Credits:** 1 credit for each 5 MB started, by what was delivered (a 12 MB video costs 3). A download that fails is free, also when it breaks off halfway; one that you stop costs what had been sent. `info=1` returns the file's name, type, size and price as JSON and costs 1 credit. The playground, MCP and clients that accept only JSON get this answer too.\n\n**Limits:** files up to 500 MB, 15 minutes per download, 2 downloads at the same time on the free plan and 10 with paid credits. YouTube does not give out the complete file of most videos longer than a minute or two: those answer 422 (`incomplete_source`) and are free. Only download what you have the right to copy.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/web-download",
+        "tags": [
+          "Any website"
+        ],
+        "x-credits": 1,
+        "x-example": {
+          "file": "tt.6718335390845095173"
+        },
+        "parameters": [
+          {
+            "name": "file",
+            "in": "query",
+            "required": false,
+            "description": "The file id of a `download_url` (TikTok and YouTube). Pass `file` or `url`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "tt.6718335390845095173"
+          },
+          {
+            "name": "url",
+            "in": "query",
+            "required": false,
+            "description": "A file link of Douyin, Weibo, Pixiv, Douban, Yupoo or Truth Social, or the link of a TikTok video. Pass `file` or `url`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max_mb",
+            "in": "query",
+            "required": false,
+            "description": "Refuse files larger than this many MB (free).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "info",
+            "in": "query",
+            "required": false,
+            "description": "`1` returns the name, type, size and price of the file as JSON instead of the file.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/raw"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/fresh"
+          },
+          {
+            "$ref": "#/components/parameters/output"
+          },
+          {
+            "$ref": "#/components/parameters/records"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The data as JSON (or CSV / NDJSON with `output`).",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/x-request-id"
+              },
+              "x-credits-used": {
+                "$ref": "#/components/headers/x-credits-used"
+              },
+              "x-credits-remaining": {
+                "$ref": "#/components/headers/x-credits-remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "example": {
+                  "success": true,
+                  "file_name": "tiktok-6718335390845095173.mp4",
+                  "content_type": "video/mp4",
+                  "size": 2953029,
+                  "credits": 1,
+                  "max_bytes": 524288000
                 }
               },
               "text/csv": {
@@ -2546,11 +2678,11 @@
       "get": {
         "operationId": "webPdf",
         "summary": "PDF to text",
-        "description": "The text of a public PDF file, page by page, with its metadata: title, author, subject, keywords, creator and producer, creation and modification dates, PDF version, page count and size. `text` joins the pages; `pages` has each page's text. Read up to 50 pages by default (`max_pages` up to 200) or pick pages with `pages=1-5,8`; `next_pages` names the next range when more remain. Files up to 4 MB; a larger file answers 400 and is not charged. Scanned PDFs without a text layer come back with empty page text and `has_text: false`; password-protected files answer 400.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 4 credits per successful call. Docs: https://api.sh/docs/web-pdf",
+        "description": "The text of a public PDF file, page by page, with its metadata: title, author, subject, keywords, creator and producer, creation and modification dates, PDF version, page count and size. `text` joins the pages; `pages` has each page's text. Read up to 50 pages by default (`max_pages` up to 200) or pick pages with `pages=1-5,8`; `next_pages` names the next range when more remain. Files up to 4 MB; a larger file answers 400 and is not charged. Scanned PDFs without a text layer come back with empty page text and `has_text: false`; password-protected files answer 400.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/web-pdf",
         "tags": [
           "Any website"
         ],
-        "x-credits": 4,
+        "x-credits": 1,
         "x-example": {
           "url": "https://arxiv.org/pdf/1706.03762"
         },
