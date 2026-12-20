@@ -28,7 +28,7 @@
     },
     {
       "name": "Ace Hardware",
-      "description": "3 endpoints (e-commerce)",
+      "description": "4 endpoints (e-commerce)",
       "x-slug": "ace-hardware",
       "x-domains": [
         "acehardware.com"
@@ -527,7 +527,7 @@
       "get": {
         "operationId": "acehardwareProduct",
         "summary": "Ace Hardware product",
-        "description": "One Ace Hardware product by item number or link: name, link, brand, price and sale price, images, online stock, fulfillment options, UPC, manufacturer part number, description, feature bullets, specifications, measurements, variations and categories, plus `raw`.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/acehardware-product",
+        "description": "One Ace Hardware product by item number or link: name, link, brand, price and sale price, images, online stock, fulfillment options, UPC, manufacturer part number, description, feature bullets, specifications, measurements, variations and categories, plus `raw`. With `store_id` (or `zip`) the price is that store's and `store` has its stock: in stock, quantity, aisle and bin in stores that show them.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/acehardware-product",
         "tags": [
           "Ace Hardware"
         ],
@@ -545,6 +545,24 @@
               "type": "string"
             },
             "example": "2493427"
+          },
+          {
+            "name": "store_id",
+            "in": "query",
+            "required": false,
+            "description": "A `store_id` from /acehardware/v1/stores (e.g. 15630): the price is that store's, and `store` has its stock there.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zip",
+            "in": "query",
+            "required": false,
+            "description": "US ZIP code or city (Dublin, OH): the nearest store within 50 miles, in place of `store_id`.",
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "$ref": "#/components/parameters/raw"
@@ -702,7 +720,7 @@
       "get": {
         "operationId": "acehardwareSearch",
         "summary": "Ace Hardware product search",
-        "description": "Search Ace Hardware products: the first 30 results the shop shows for the query (by relevance), with the total match count and the facets (brand, price bands, store availability, special offers, rating) with counts. Each product: item number, name, link, brand, price, regular price when on sale, price range, image, online stock, fulfillment options (ship, pickup, delivery), purchasable flag, UPC, manufacturer part number, date added, summary and categories, plus `raw`. Later pages are not available (`next_page` is always null).\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/acehardware-search",
+        "description": "Search Ace Hardware products: the first 30 results the shop shows for the query (by relevance), with the total match count and the facets (brand, price bands, store availability, special offers, rating) with counts. Each product: item number, name, link, brand, price, regular price when on sale, price range, image, online stock, fulfillment options (ship, pickup, delivery), purchasable flag, UPC, manufacturer part number, date added, summary and categories, plus `raw`. Later pages are not available (`next_page` is always null) without a store.\n\nWith `store_id` (or `zip`) the prices are that store's and every product has its stock there: `store` on each product: `in_stock`, `quantity`, `carried` (false when the store does not stock the item; its `quantity` is then null), `aisle` and `bin` in stores that show them (`location_code` is the store's own shelf code), and the quantities that can be shipped to the store or to a home. `store` at the top names the store, and `page` reads later pages.\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/acehardware-search",
         "tags": [
           "Ace Hardware"
         ],
@@ -720,6 +738,33 @@
               "type": "string"
             },
             "example": "hammer"
+          },
+          {
+            "name": "store_id",
+            "in": "query",
+            "required": false,
+            "description": "A `store_id` from /acehardware/v1/stores (e.g. 15630): prices are that store's, and each product carries its stock in that store.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "zip",
+            "in": "query",
+            "required": false,
+            "description": "US ZIP code or city (Dublin, OH): the nearest store within 50 miles, in place of `store_id`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "With `store_id` or `zip`: page number, 30 products a page. Pass `next_page` from the previous response.",
+            "schema": {
+              "type": "integer"
+            }
           },
           {
             "$ref": "#/components/parameters/raw"
@@ -756,6 +801,219 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": true
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "402": {
+            "$ref": "#/components/responses/E402"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "502": {
+            "$ref": "#/components/responses/E502"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/acehardware/v1/stores": {
+      "get": {
+        "operationId": "acehardwareStores",
+        "summary": "Ace Hardware store locator",
+        "description": "Ace Hardware stores near a ZIP code, a city or a point, nearest first: `store_id` (for `store_id` on search and product), name and branch, page link, address, phone, coordinates, distance in miles, time zone, opening hours by day, the pickup, delivery and curbside flags, and `aisle_info` (whether the store shows aisles).\n\nEvery response includes `credits_used`: the credits this call cost.\n\nPrice: 1 credit per successful call. Docs: https://api.sh/docs/acehardware-stores",
+        "tags": [
+          "Ace Hardware"
+        ],
+        "x-credits": 1,
+        "x-example": {
+          "zip": "43017"
+        },
+        "parameters": [
+          {
+            "name": "zip",
+            "in": "query",
+            "required": false,
+            "description": "US ZIP code or city (Dublin, OH). Or pass `lat` and `lng`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "43017"
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "description": "Latitude, with `lng`, in place of `zip`.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "description": "Longitude, with `lat`.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "required": false,
+            "description": "Miles around the place, 1-100 (default 25).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Stores to return, 1-50 (default 10).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/raw"
+          },
+          {
+            "$ref": "#/components/parameters/fields"
+          },
+          {
+            "$ref": "#/components/parameters/fresh"
+          },
+          {
+            "$ref": "#/components/parameters/output"
+          },
+          {
+            "$ref": "#/components/parameters/records"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The data as JSON (or CSV / NDJSON with `output`).",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/x-request-id"
+              },
+              "x-credits-used": {
+                "$ref": "#/components/headers/x-credits-used"
+              },
+              "x-credits-remaining": {
+                "$ref": "#/components/headers/x-credits-remaining"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "example": {
+                  "location": {
+                    "query": "60614",
+                    "name": "Chicago, IL 60614",
+                    "lat": 41.9229,
+                    "lng": -87.6483
+                  },
+                  "radius_miles": 25,
+                  "total": 61,
+                  "count": 10,
+                  "stores": [
+                    {
+                      "store_id": "18246",
+                      "name": "Ace Gold Coast",
+                      "branch": null,
+                      "url": "https://www.acehardware.com/store-details/18246",
+                      "address": "24 W Maple St",
+                      "city": "Chicago",
+                      "state": "IL",
+                      "zip": "60610-2808",
+                      "phone": "+1 555 010 0000",
+                      "latitude": 41.902155,
+                      "longitude": -87.629204,
+                      "distance_miles": 1.74,
+                      "time_zone": "Central Standard Time",
+                      "hours": [
+                        {
+                          "day": "monday",
+                          "closed": false,
+                          "opens": "08:00",
+                          "closes": "20:00"
+                        },
+                        {
+                          "day": "tuesday",
+                          "closed": false,
+                          "opens": "08:00",
+                          "closes": "20:00"
+                        },
+                        "… 5 more"
+                      ],
+                      "pickup": true,
+                      "delivery": true,
+                      "curbside_pickup": true,
+                      "aisle_info": false
+                    },
+                    {
+                      "store_id": "04948",
+                      "name": "Lakeview Ace Hardware",
+                      "branch": "Chicago - N Sheridan Rd",
+                      "url": "https://www.acehardware.com/store-details/04948",
+                      "address": "3921 N Sheridan Rd",
+                      "city": "Chicago",
+                      "state": "IL",
+                      "zip": "60613-2925",
+                      "phone": "+1 555 010 0000",
+                      "latitude": 41.953289,
+                      "longitude": -87.654219,
+                      "distance_miles": 2.12,
+                      "time_zone": "Central Standard Time",
+                      "hours": [
+                        {
+                          "day": "monday",
+                          "closed": false,
+                          "opens": "08:30",
+                          "closes": "17:00"
+                        },
+                        {
+                          "day": "tuesday",
+                          "closed": false,
+                          "opens": "08:30",
+                          "closes": "17:00"
+                        },
+                        "… 5 more"
+                      ],
+                      "pickup": true,
+                      "delivery": true,
+                      "curbside_pickup": true,
+                      "aisle_info": null
+                    },
+                    "… 8 more"
+                  ],
+                  "credits_used": 1,
+                  "cached": false
                 }
               },
               "text/csv": {
